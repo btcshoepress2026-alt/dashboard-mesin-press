@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mesin Press Sepatu Otomatis</title>
+
+    <!-- MQTT Library -->
+    <script src="https://unpkg.com/mqtt@5.14.1/dist/mqtt.min.js"></script>
+
+    <style>
+        :root {
+            --bg: #dff7ff;
+            --navy: #081521;
+            --yellow: #ffc83d;
+            --green: #20bd69;
+            --red: #ef3038;
+            --gray: #aeb3bb;
+            --blue: #147cf3;
+            --dark-bg: rgba(8, 21, 33, 0.85);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+            color: #101820;
+            min-height: 100vh;
+            background-image: url("imgae/rektorat.png"), linear-gradient(135deg, #f4fcff, #d8f6ff 50%, #73dff1);
+            background-size: cover, auto;
+            background-position: center, 0 0;
+            background-repeat: no-repeat, repeat;
+            background-attachment: fixed;
+        }
+
+        .header {
+            height: 78px;
+            background: var(--dark-bg);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 28px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            width: min(1240px, 94%);
+            margin: 14px auto;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .machine-logo {
+            width: 45px;
+            height: 65px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            background: #153046;
+            font-size: 35px;
+            overflow: hidden;
+        }
+
+        .machine-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 6px;
+        }
+
+        .brand h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .brand p {
+            margin: 3px 0 0;
+            font-size: 15px;
+            opacity: 0.8;
+            font-weight: 400;
+        }
+
+        .logos {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .logo {
+            font-size: 14px;
+            text-align: center;
+            display: flex;
+            align-items: center;
+        }
+
+        .logo img {
+            height: 55px;
+            object-fit: contain;
+        }
+
+        .logo img:hover {
+            transform: scale(1.05);
+            transition: transform 0.2s ease;
+        }
+
+        .title {
+            text-align: center;
+            padding: 14px 10px 10px;
+            color: #f3f7fb;
+            width: min(1240px, 94%);
+            margin: 0 auto;
+        }
+
+        .title h1 {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 700;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .title p {
+            margin: 4px 0 0;
+            font-size: 15px;
+            color: #d7e6f2;
+            text-shadow: 0 1px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .main {
+            width: min(1240px, 94%);
+            margin: 18px auto 36px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 28px;
+            align-items: stretch;
+        }
+
+        .card {
+            border-radius: 16px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(12px) saturate(140%);
+            -webkit-backdrop-filter: blur(12px) saturate(140%);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            box-shadow: 0 8px 32px rgba(2, 6, 23, 0.18);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            display: flex;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(2, 6, 23, 0.25);
+        }
+
+        .card.daily {
+            background: linear-gradient(145deg, rgba(255, 200, 60, 0.12), rgba(255, 200, 60, 0.05));
+            border-color: rgba(255, 200, 60, 0.15);
+        }
+
+        .card.overall {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .card-inner {
+            padding: 22px 24px 20px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pill {
+            display: block;
+            width: max-content;
+            margin: 0 auto 14px;
+            padding: 8px 24px;
+            border-radius: 30px;
+            background: rgba(255, 255, 255, 0.10);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            font-size: 16px;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+
+        .date-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 15px;
+            font-weight: 600;
+            margin: 0 0 14px 0;
+            color: rgba(255, 255, 255, 0.85);
+            padding: 0 6px;
+            flex-shrink: 0;
+            height: 24px;
+        }
+
+        .date-row span {
+            color: inherit;
+        }
+
+        .target {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            color: #ffffff;
+            letter-spacing: 0.3px;
+            flex-shrink: 0;
+            height: 28px;
+        }
+
+        .target span {
+            color: var(--yellow);
+            font-weight: 800;
+        }
+
+        .overall-target {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            color: #ffffff;
+            letter-spacing: 0.3px;
+            flex-shrink: 0;
+            height: 28px;
+        }
+
+        .overall-target span {
+            color: var(--yellow);
+            font-weight: 800;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 28px;
+            flex-wrap: wrap;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+            height: 24px;
+        }
+
+        .legend span {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: rgba(255, 255, 255, 0.90);
+        }
+
+        .box {
+            width: 18px;
+            height: 12px;
+            border-radius: 3px;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .donut-area {
+            height: 210px;
+            min-height: 210px;
+            max-height: 210px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 0;
+            flex-shrink: 0;
+        }
+
+        .donut {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            position: relative;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.30), 0 6px 24px rgba(2, 6, 23, 0.15);
+            -webkit-mask: radial-gradient(circle, transparent 38%, black 39%);
+            mask: radial-gradient(circle, transparent 38%, black 39%);
+            -webkit-mask-repeat: no-repeat;
+            mask-repeat: no-repeat;
+            transition: background 0.5s ease;
+            flex-shrink: 0;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            text-align: center;
+            gap: 6px;
+            margin-top: 6px;
+            flex-shrink: 0;
+            height: 62px;
+        }
+
+        .stat {
+            color: rgba(255, 255, 255, 0.90);
+            padding: 4px 2px;
+        }
+
+        .stat strong {
+            display: block;
+            font-size: 20px;
+            margin-bottom: 3px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+        }
+
+        .stat .daily-success-color {
+            color: var(--green);
+        }
+        .stat .daily-fail-color {
+            color: var(--red);
+        }
+        .stat .daily-percent-color {
+            color: var(--yellow);
+        }
+
+        .stat span {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.8;
+            display: block;
+        }
+
+        .overall-lines {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            text-align: center;
+            margin-top: 6px;
+            flex-shrink: 0;
+            height: 62px;
+        }
+
+        .overall-lines .stat {
+            padding: 4px 2px;
+        }
+
+        .overall-lines .stat strong {
+            display: block;
+            font-size: 20px;
+            margin-bottom: 3px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+        }
+
+        .overall-lines .stat .total-target-color {
+            color: var(--yellow);
+        }
+        .overall-lines .stat .total-success-color {
+            color: var(--green);
+        }
+        .overall-lines .stat .total-fail-color {
+            color: var(--red);
+        }
+
+        .overall-lines .stat span {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.8;
+            display: block;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+            height: 44px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-group-single {
+            display: flex;
+            justify-content: center;
+        }
+
+        button {
+            border: 0;
+            color: #fff;
+            font-weight: 700;
+            font-size: 13px;
+            border-radius: 8px;
+            padding: 10px 24px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.20);
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            min-width: 140px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.30);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-red {
+            background: var(--red);
+        }
+        .btn-red:hover {
+            background: #d42a32;
+        }
+
+        .btn-blue {
+            background: var(--blue);
+        }
+        .btn-blue:hover {
+            background: #1268d4;
+        }
+
+        .btn-green {
+            background: #16bd68;
+        }
+        .btn-green:hover {
+            background: #13a85a;
+        }
+
+        .btn-purple {
+            background: #7c3aed;
+        }
+        .btn-purple:hover {
+            background: #6d28d9;
+        }
+
+        .btn-orange {
+            background: #f2801d;
+        }
+        .btn-orange:hover {
+            background: #d96c0f;
+        }
+
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.20);
+        }
+
+        /* MQTT Status */
+        .mqtt-status {
+            text-align: center;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+            margin: 0 auto 10px;
+        }
+
+        .mqtt-status.connected {
+            background: rgba(32, 189, 105, 0.2);
+            color: var(--green);
+            border: 1px solid var(--green);
+        }
+
+        .mqtt-status.disconnected {
+            background: rgba(239, 48, 56, 0.2);
+            color: var(--red);
+            border: 1px solid var(--red);
+        }
+
+        /* ===== MONITORING TEKANAN ===== */
+        .pressure {
+            margin-top: 28px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(12px) saturate(140%);
+            -webkit-backdrop-filter: blur(12px) saturate(140%);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            box-shadow: 0 8px 32px rgba(2, 6, 23, 0.18);
+            padding: 22px 24px 24px;
+        }
+
+        .psi-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .psi-item {
+            background: rgba(8, 21, 33, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 18px 20px 16px;
+        }
+
+        .psi-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        .psi-name {
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            color: rgba(255, 255, 255, 0.92);
+        }
+
+        .psi-badge {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .psi-badge.normal {
+            background: rgba(32, 189, 105, 0.18);
+            color: var(--green);
+            border-color: var(--green);
+        }
+
+        .psi-badge.low {
+            background: rgba(239, 48, 56, 0.18);
+            color: var(--red);
+            border-color: var(--red);
+        }
+
+        .psi-badge.high {
+            background: rgba(255, 200, 61, 0.18);
+            color: var(--yellow);
+            border-color: var(--yellow);
+        }
+
+        .psi-value {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .psi-value strong {
+            font-size: 42px;
+            font-weight: 800;
+            line-height: 1;
+            color: #fff;
+            letter-spacing: 0.5px;
+            transition: color 0.3s ease;
+        }
+
+        .psi-value span {
+            font-size: 14px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.6);
+            letter-spacing: 1px;
+        }
+
+        .psi-bar {
+            height: 14px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.35);
+        }
+
+        .psi-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.6s ease, background 0.3s ease;
+        }
+
+        .psi-scale {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.45);
+            margin-top: 6px;
+        }
+
+        .psi-sub {
+            margin-top: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.65);
+        }
+
+        /* History */
+        .history {
+            margin: 24px 0 0;
+            background: rgba(8, 21, 33, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: #fff;
+            border-radius: 16px;
+            padding: 16px 24px 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.20);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .history h2 {
+            text-align: center;
+            margin: 0 0 16px;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: rgba(255, 255, 255, 0.90);
+        }
+
+        .history-chart {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .chart-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .chart-label {
+            font-size: 14px;
+            font-weight: 600;
+            min-width: 80px;
+            text-align: right;
+            flex-shrink: 0;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .chart-label.success {
+            color: var(--green);
+        }
+        .chart-label.fail {
+            color: var(--red);
+        }
+
+        .chart-bars {
+            flex: 1;
+            display: flex;
+            gap: 2px;
+            height: 36px;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 2px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bar-success {
+            background: linear-gradient(90deg, #1fbd69, #20bd69);
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.8s ease;
+            min-width: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+            position: relative;
+            box-shadow: 0 2px 8px rgba(32, 189, 105, 0.3);
+        }
+
+        .bar-fail {
+            background: linear-gradient(90deg, #ef3038, #d42a32);
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.8s ease;
+            min-width: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+            position: relative;
+            box-shadow: 0 2px 8px rgba(239, 48, 56, 0.3);
+        }
+
+        .bar-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+            white-space: nowrap;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+        }
+
+        .chart-total {
+            font-size: 16px;
+            font-weight: 700;
+            min-width: 60px;
+            flex-shrink: 0;
+            text-align: center;
+        }
+
+        .chart-total.success {
+            color: var(--green);
+        }
+        .chart-total.fail {
+            color: var(--red);
+        }
+
+        .chart-summary {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            padding-top: 14px;
+            margin-top: 6px;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.6);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .chart-summary span strong {
+            font-weight: 700;
+        }
+
+        .chart-summary .sum-success {
+            color: var(--green);
+        }
+        .chart-summary .sum-fail {
+            color: var(--red);
+        }
+
+        /* Responsive */
+        @media (max-width: 1050px) {
+            .header {
+                height: auto;
+                padding: 14px 20px;
+                gap: 16px;
+                flex-wrap: wrap;
+            }
+            .logos {
+                gap: 16px;
+            }
+            .logo img {
+                height: 40px;
+            }
+            .cards {
+                grid-template-columns: 1fr;
+            }
+            .psi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .chart-row {
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+            .chart-label {
+                min-width: 60px;
+                font-size: 13px;
+                text-align: left;
+            }
+            .chart-bars {
+                height: 30px;
+                flex: 1 1 100%;
+            }
+            .bar-label {
+                font-size: 11px;
+            }
+            .chart-total {
+                font-size: 14px;
+                min-width: 50px;
+            }
+            .chart-summary {
+                gap: 24px;
+                flex-wrap: wrap;
+                font-size: 13px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 14px 16px;
+            }
+            .logos {
+                width: 100%;
+                justify-content: space-around;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .logo img {
+                height: 32px;
+            }
+            .brand h2 {
+                font-size: 18px;
+            }
+            .brand p {
+                font-size: 12px;
+            }
+            .title h1 {
+                font-size: 20px;
+            }
+            .title p {
+                font-size: 13px;
+            }
+            .card-inner {
+                padding: 16px 14px 14px;
+            }
+            .date-row {
+                font-size: 12px;
+                flex-direction: column;
+                align-items: center;
+                gap: 2px;
+                height: auto;
+                min-height: 40px;
+            }
+            .target {
+                font-size: 16px;
+                height: auto;
+                min-height: 40px;
+            }
+            .overall-target {
+                font-size: 16px;
+                height: auto;
+                min-height: 40px;
+            }
+            .donut-area {
+                height: 170px;
+                min-height: 170px;
+                max-height: 170px;
+            }
+            .donut {
+                width: 140px;
+                height: 140px;
+            }
+            .stat strong {
+                font-size: 17px;
+            }
+            .stat span {
+                font-size: 10px;
+            }
+            .overall-lines .stat strong {
+                font-size: 17px;
+            }
+            .actions {
+                gap: 10px;
+                height: auto;
+                min-height: 80px;
+            }
+            .btn-group {
+                gap: 10px;
+            }
+            button {
+                padding: 8px 16px;
+                font-size: 12px;
+                min-width: 120px;
+            }
+            .pill {
+                font-size: 13px;
+                padding: 6px 16px;
+            }
+            .legend {
+                gap: 14px;
+                font-size: 11px;
+                height: auto;
+                min-height: 30px;
+            }
+            .box {
+                width: 14px;
+                height: 10px;
+            }
+            .stats {
+                height: auto;
+                min-height: 80px;
+            }
+            .overall-lines {
+                height: auto;
+                min-height: 80px;
+            }
+            .pressure {
+                padding: 16px 14px 18px;
+            }
+            .psi-value strong {
+                font-size: 34px;
+            }
+            .psi-name {
+                font-size: 13px;
+            }
+            .chart-row {
+                gap: 6px;
+            }
+            .chart-label {
+                min-width: 50px;
+                font-size: 12px;
+            }
+            .chart-bars {
+                height: 26px;
+                flex: 1 1 100%;
+            }
+            .bar-label {
+                font-size: 10px;
+            }
+            .chart-total {
+                font-size: 13px;
+                min-width: 40px;
+            }
+            .chart-summary {
+                gap: 16px;
+                font-size: 12px;
+                flex-wrap: wrap;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .brand h2 {
+                font-size: 15px;
+            }
+            .machine-logo {
+                width: 32px;
+                height: 45px;
+            }
+            .logo img {
+                height: 26px;
+            }
+            .donut-area {
+                height: 150px;
+                min-height: 150px;
+                max-height: 150px;
+            }
+            .donut {
+                width: 120px;
+                height: 120px;
+            }
+            button {
+                min-width: 100px;
+                font-size: 11px;
+                padding: 8px 12px;
+            }
+            .history {
+                padding: 10px 10px 14px;
+            }
+            .chart-bars {
+                height: 22px;
+            }
+            .bar-label {
+                font-size: 9px;
+            }
+            .psi-value strong {
+                font-size: 30px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="header">
+        <div class="brand">
+            <div class="machine-logo">
+                <img src="imgae/Vector Logo.png" alt="Machine Logo">
+            </div>
+            <div>
+                <h2>MESIN PRESS SEPATU</h2>
+                <p>Sistem Pneumatik Otomatis</p>
+            </div>
+        </div>
+        <div class="logos">
+            <div class="logo"><img src="imgae/kemendikbud.png" alt="Kementerian"></div>
+            <div class="logo"><img src="imgae/kampus-merdeka.png" alt="Kampus Merdeka"></div>
+            <div class="logo"><img src="imgae/bima.png" alt="BIMA"></div>
+            <div class="logo"><img src="imgae/unesa.png" alt="UNESA"></div>
+        </div>
+    </header>
+
+    <section class="title">
+        <h1>Mesin Press Sepatu Otomatis Sistem Pneumatik</h1>
+        <p>dilengkapi Penyimpanan berbasis Cloud Computing</p>
+    </section>
+
+    <main class="main">
+        <!-- MQTT Status -->
+        <div style="text-align: center; margin-bottom: 16px;">
+            <span id="mqttStatus" class="mqtt-status disconnected">🔴 MQTT Disconnected</span>
+        </div>
+
+        <section class="cards">
+            <!-- KALKULASI HARIAN -->
+            <article class="card daily">
+                <div class="card-inner">
+                    <div class="pill">KALKULASI HARIAN</div>
+
+                    <div class="date-row">
+                        <span>📅 <span id="date">-</span></span>
+                        <span>🕐 <span id="time">-</span></span>
+                    </div>
+
+                    <div class="target">Target: <span id="dailyTarget">100</span> Units</div>
+
+                    <div class="legend">
+                        <span><i class="box" style="background:#20bd69"></i>Berhasil</span>
+                        <span><i class="box" style="background:#ef3038"></i>Gagal</span>
+                        <span><i class="box" style="background:#aeb3bb"></i>Sisa Target</span>
+                    </div>
+
+                    <div class="donut-area">
+                        <div class="donut" id="dailyDonut"></div>
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat">
+                            <strong class="daily-success-color" id="dailySuccess">0 UNITS</strong>
+                            <span>JUMLAH BERHASIL</span>
+                        </div>
+                        <div class="stat">
+                            <strong class="daily-fail-color" id="dailyFail">0 UNITS</strong>
+                            <span>JUMLAH GAGAL</span>
+                        </div>
+                        <div class="stat">
+                            <strong class="daily-percent-color" id="dailyPercent">0.00%</strong>
+                            <span>TOTAL HARIAN</span>
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <div class="btn-group">
+                            <button id="markFailBtn" class="btn-orange">Gagal</button>
+                            <button id="resetDailyBtn" class="btn-red">Reset Harian</button>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- TARGET KESELURUHAN -->
+            <article class="card overall">
+                <div class="card-inner">
+                    <div class="pill">TARGET KESELURUHAN</div>
+
+                    <div style="height: 24px; margin-bottom: 14px; flex-shrink: 0;"></div>
+
+                    <div class="overall-target" style="margin-bottom: 14px;">Sisa Target: <span id="remaining">0</span> Units</div>
+
+                    <div class="legend">
+                        <span><i class="box" style="background:#20bd69"></i>Berhasil</span>
+                        <span><i class="box" style="background:#ef3038"></i>Gagal</span>
+                        <span><i class="box" style="background:#aeb3bb"></i>Sisa Target</span>
+                    </div>
+
+                    <div class="donut-area">
+                        <div class="donut" id="totalDonut"></div>
+                    </div>
+
+                    <div class="overall-lines">
+                        <div class="stat">
+                            <strong class="total-target-color" id="totalTarget">700 UNITS</strong>
+                            <span>TOTAL TARGET</span>
+                        </div>
+                        <div class="stat">
+                            <strong class="total-success-color" id="totalSuccess">0 UNITS</strong>
+                            <span>TOTAL BERHASIL</span>
+                        </div>
+                        <div class="stat">
+                            <strong class="total-fail-color" id="totalFail">0 UNITS</strong>
+                            <span>TOTAL GAGAL</span>
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <div class="btn-group">
+                            <button id="updateTargetBtn" class="btn-blue">Update Target</button>
+                            <button id="downloadDataBtn" class="btn-green">Download Data</button>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </section>
+
+        <!-- MONITORING TEKANAN -->
+        <section class="pressure">
+            <div class="pill">MONITORING TEKANAN ANGIN</div>
+
+            <div class="psi-grid">
+                <div class="psi-item">
+                    <div class="psi-head">
+                        <span class="psi-name">🛢️ TABUNG 1</span>
+                        <span class="psi-badge low" id="psi1Status">RENDAH</span>
+                    </div>
+                    <div class="psi-value">
+                        <strong id="psi1Value">0.0</strong><span>PSI</span>
+                    </div>
+                    <div class="psi-bar">
+                        <div class="psi-fill" id="psi1Fill"></div>
+                    </div>
+                    <div class="psi-scale"><span>0</span><span>60</span><span>120</span></div>
+                    <div class="psi-sub">≈ <span id="psi1Bar">0.00</span> bar</div>
+                </div>
+
+                <div class="psi-item">
+                    <div class="psi-head">
+                        <span class="psi-name">🛢️ TABUNG 2</span>
+                        <span class="psi-badge low" id="psi2Status">RENDAH</span>
+                    </div>
+                    <div class="psi-value">
+                        <strong id="psi2Value">0.0</strong><span>PSI</span>
+                    </div>
+                    <div class="psi-bar">
+                        <div class="psi-fill" id="psi2Fill"></div>
+                    </div>
+                    <div class="psi-scale"><span>0</span><span>60</span><span>120</span></div>
+                    <div class="psi-sub">≈ <span id="psi2Bar">0.00</span> bar</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- HISTORY -->
+        <section class="history">
+            <h2>📊 GRAFIK RIWAYAT</h2>
+
+            <div class="history-chart" id="historyChart">
+                <div style="text-align:center; padding:20px; color:rgba(255,255,255,0.5);">
+                    ⏳ Menunggu data dari ESP32...
+                </div>
+            </div>
+
+            <div class="chart-summary" id="chartSummary">
+                <span>Berhasil: <strong class="sum-success">0</strong></span>
+                <span>Gagal: <strong class="sum-fail">0</strong></span>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // ============================================================
+        // MQTT CONFIGURATION
+        // ============================================================
+        const MQTT_CONFIG = {
+            broker: 'wss://aeaf1ef8f2a74973a3f79a32f08a0d12.s1.eu.hivemq.cloud:8884/mqtt',
+            username: 'esp32_press',
+            password: 'espress32',
+            topic: 'press-sepatu/data',
+            command: 'press-sepatu/command'
+        };
+
+        // ============================================================
+        // PRESSURE SETTINGS — sesuaikan dengan spesifikasi mesin
+        // ============================================================
+        const PSI_MAX = 120;    // skala maksimum gauge
+        const PSI_MIN_OK = 60;  // batas bawah tekanan kerja
+        const PSI_MAX_OK = 100; // batas atas tekanan kerja
+
+        // ============================================================
+        // STATE
+        // ============================================================
+        let currentData = {
+            daily_success: 0,
+            daily_fail: 0,
+            daily_target: 100,
+            total_success: 0,
+            total_fail: 0,
+            total_target: 700,
+            mode: 0,
+            timer: 5,
+            psi1: 0,
+            psi2: 0
+        };
+
+        let historyData = [];
+        let mqttClient = null;
+        let isConnected = false;
+
+        // ============================================================
+        // DOM REFS
+        // ============================================================
+        const els = {
+            date: document.getElementById('date'),
+            time: document.getElementById('time'),
+            dailyTarget: document.getElementById('dailyTarget'),
+            dailySuccess: document.getElementById('dailySuccess'),
+            dailyFail: document.getElementById('dailyFail'),
+            dailyPercent: document.getElementById('dailyPercent'),
+            totalTarget: document.getElementById('totalTarget'),
+            totalSuccess: document.getElementById('totalSuccess'),
+            totalFail: document.getElementById('totalFail'),
+            remaining: document.getElementById('remaining'),
+            dailyDonut: document.getElementById('dailyDonut'),
+            totalDonut: document.getElementById('totalDonut'),
+            historyChart: document.getElementById('historyChart'),
+            chartSummary: document.getElementById('chartSummary'),
+            mqttStatus: document.getElementById('mqttStatus'),
+            markFailBtn: document.getElementById('markFailBtn'),
+
+            // Sensor tekanan
+            psi1Value: document.getElementById('psi1Value'),
+            psi1Fill: document.getElementById('psi1Fill'),
+            psi1Status: document.getElementById('psi1Status'),
+            psi1Bar: document.getElementById('psi1Bar'),
+            psi2Value: document.getElementById('psi2Value'),
+            psi2Fill: document.getElementById('psi2Fill'),
+            psi2Status: document.getElementById('psi2Status'),
+            psi2Bar: document.getElementById('psi2Bar')
+        };
+
+        // ============================================================
+        // CLOCK
+        // ============================================================
+        function updateClock() {
+            const n = new Date();
+            els.time.textContent = n.toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            els.date.textContent = n.toLocaleDateString('id-ID', {
+                weekday: 'long',
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+
+        // ============================================================
+        // DONUT CHART
+        // ============================================================
+        function updateDonut(el, success, fail, remaining) {
+            const total = success + fail + remaining;
+            if (total <= 0) {
+                el.style.background = 'conic-gradient(#aeb3bb 0deg 360deg)';
+                return;
+            }
+            const successDeg = (success / total) * 360;
+            const failDeg = (fail / total) * 360;
+            el.style.background =
+                `conic-gradient(#20bd69 0deg ${successDeg}deg, #ef3038 ${successDeg}deg ${successDeg + failDeg}deg, #aeb3bb ${successDeg + failDeg}deg 360deg)`;
+        }
+
+        // ============================================================
+        // PRESSURE GAUGE
+        // ============================================================
+        function updatePressure(psi, valEl, fillEl, statusEl, barEl) {
+            const v = (isNaN(psi) || psi === null) ? 0 : Math.max(0, psi);
+            const pct = Math.min(100, (v / PSI_MAX) * 100);
+
+            valEl.textContent = v.toFixed(1);
+            barEl.textContent = (v / 14.5038).toFixed(2);
+            fillEl.style.width = pct + '%';
+
+            let color, label, cls, textColor;
+
+            if (v < PSI_MIN_OK) {
+                color = 'linear-gradient(90deg, #ef3038, #d42a32)';
+                label = 'RENDAH';
+                cls = 'psi-badge low';
+                textColor = '#ef3038';
+            } else if (v > PSI_MAX_OK) {
+                color = 'linear-gradient(90deg, #ffc83d, #f5a623)';
+                label = 'TINGGI';
+                cls = 'psi-badge high';
+                textColor = '#ffc83d';
+            } else {
+                color = 'linear-gradient(90deg, #1fbd69, #20bd69)';
+                label = 'NORMAL';
+                cls = 'psi-badge normal';
+                textColor = '#ffffff';
+            }
+
+            fillEl.style.background = color;
+            statusEl.textContent = label;
+            statusEl.className = cls;
+            valEl.style.color = textColor;
+        }
+
+        // ============================================================
+        // RENDER DASHBOARD
+        // ============================================================
+        function renderDashboard(data) {
+            // Daily
+            const dailyDone = data.daily_success + data.daily_fail;
+            const dailyPercent = data.daily_target > 0 ? (dailyDone / data.daily_target) * 100 : 0;
+
+            els.dailyTarget.textContent = data.daily_target;
+            els.dailySuccess.textContent = data.daily_success + ' UNITS';
+            els.dailyFail.textContent = data.daily_fail + ' UNITS';
+            els.dailyPercent.textContent = dailyPercent.toFixed(2) + '%';
+
+            // Overall
+            const totalDone = data.total_success + data.total_fail;
+            const remaining = Math.max(0, data.total_target - totalDone);
+
+            els.totalTarget.textContent = data.total_target + ' UNITS';
+            els.totalSuccess.textContent = data.total_success + ' UNITS';
+            els.totalFail.textContent = data.total_fail + ' UNITS';
+            els.remaining.textContent = remaining + ' UNITS';
+
+            // Donuts
+            const dailyRemaining = Math.max(0, data.daily_target - dailyDone);
+            updateDonut(els.dailyDonut, data.daily_success, data.daily_fail, dailyRemaining);
+            updateDonut(els.totalDonut, data.total_success, data.total_fail, remaining);
+
+            // Tombol Tandai Gagal hanya aktif bila masih ada hasil berhasil
+            els.markFailBtn.disabled = (data.daily_success <= 0);
+            els.markFailBtn.title = (data.daily_success <= 0)
+                ? 'Belum ada hasil berhasil yang bisa ditandai gagal'
+                : 'Kurangi 1 berhasil, tambah 1 gagal';
+
+            // Tekanan
+            updatePressure(data.psi1, els.psi1Value, els.psi1Fill, els.psi1Status, els.psi1Bar);
+            updatePressure(data.psi2, els.psi2Value, els.psi2Fill, els.psi2Status, els.psi2Bar);
+
+            // History Chart
+            renderHistoryChart(data);
+        }
+
+        // ============================================================
+        // HISTORY CHART
+        // ============================================================
+        function renderHistoryChart(data) {
+            const totalSuccess = data.total_success || 0;
+            const totalFail = data.total_fail || 0;
+            const totalItems = totalSuccess + totalFail;
+
+            if (totalItems === 0) {
+                els.historyChart.innerHTML = `
+                    <div style="text-align:center; padding:20px; color:rgba(255,255,255,0.5);">
+                        📭 Belum ada data riwayat
+                    </div>
+                `;
+                els.chartSummary.innerHTML = `
+                    <span>Berhasil: <strong class="sum-success">0</strong></span>
+                    <span>Gagal: <strong class="sum-fail">0</strong></span>
+                `;
+                return;
+            }
+
+            const successPercent = (totalSuccess / totalItems) * 100;
+            const failPercent = (totalFail / totalItems) * 100;
+
+            let html = '';
+
+            html += `
+                <div class="chart-row">
+                    <span class="chart-label success">Berhasil</span>
+                    <div class="chart-bars">
+                        <div class="bar-success" style="width: ${successPercent}%;">
+                            <span class="bar-label">${totalSuccess}</span>
+                        </div>
+                    </div>
+                    <span class="chart-total success">${successPercent.toFixed(1)}%</span>
+                </div>
+            `;
+
+            html += `
+                <div class="chart-row">
+                    <span class="chart-label fail">Gagal</span>
+                    <div class="chart-bars">
+                        <div class="bar-fail" style="width: ${failPercent}%;">
+                            <span class="bar-label">${totalFail}</span>
+                        </div>
+                    </div>
+                    <span class="chart-total fail">${failPercent.toFixed(1)}%</span>
+                </div>
+            `;
+
+            els.historyChart.innerHTML = html;
+
+            els.chartSummary.innerHTML = `
+                <span>Berhasil: <strong class="sum-success">${totalSuccess}</strong></span>
+                <span>Gagal: <strong class="sum-fail">${totalFail}</strong></span>
+            `;
+        }
+
+        // ============================================================
+        // MQTT CONNECTION
+        // ============================================================
+        function connectMQTT() {
+            console.log('🔄 Mencoba koneksi MQTT WebSocket...');
+
+            try {
+                mqttClient = mqtt.connect(MQTT_CONFIG.broker, {
+                    clientId: 'web_dashboard_' + Math.random().toString(16).substring(2, 10),
+                    username: MQTT_CONFIG.username,
+                    password: MQTT_CONFIG.password,
+                    protocolVersion: 4,
+                    clean: true,
+                    keepalive: 60,
+                    connectTimeout: 15000,
+                    reconnectPeriod: 5000,
+                    resubscribe: true
+                });
+
+                mqttClient.on('connect', function (connack) {
+                    console.log('=================================');
+                    console.log('🟢 MQTT BERHASIL TERHUBUNG!');
+                    console.log('=================================');
+
+                    isConnected = true;
+                    els.mqttStatus.textContent = '🟢 MQTT Connected';
+                    els.mqttStatus.className = 'mqtt-status connected';
+
+                    mqttClient.subscribe(MQTT_CONFIG.topic, { qos: 0 }, function (err) {
+                        if (err) {
+                            console.error('❌ Subscribe gagal:', err);
+                            return;
+                        }
+
+                        console.log('📡 Berhasil subscribe:', MQTT_CONFIG.topic);
+
+                        mqttClient.publish(MQTT_CONFIG.command, 'get_data', { qos: 0 }, function (err) {
+                            if (err) {
+                                console.error('❌ Publish get_data gagal:', err);
+                            } else {
+                                console.log('📤 get_data berhasil dikirim');
+                            }
+                        });
+                    });
+                });
+
+                mqttClient.on('message', function (topic, message) {
+                    console.log('📩 MQTT MESSAGE:', topic, message.toString());
+
+                    if (topic !== MQTT_CONFIG.topic) {
+                        return;
+                    }
+
+                    try {
+                        const payload = message.toString();
+                        const data = JSON.parse(payload);
+
+                        console.log('📊 DATA ESP32:', data);
+
+                        currentData = {
+                            daily_success: Number(data.daily_success) || 0,
+                            daily_fail: Number(data.daily_fail) || 0,
+                            daily_target: Number(data.daily_target) || 100,
+
+                            total_success: Number(data.total_success) || 0,
+                            total_fail: Number(data.total_fail) || 0,
+                            total_target: Number(data.total_target) || 700,
+
+                            mode: Number(data.mode) || 0,
+                            timer: Number(data.timer) || 0,
+
+                            psi1: Number(data.psi1) || 0,
+                            psi2: Number(data.psi2) || 0
+                        };
+
+                        renderDashboard(currentData);
+
+                    } catch (error) {
+                        console.error('❌ JSON MQTT tidak valid:', error);
+                        console.error('Payload:', message.toString());
+                    }
+                });
+
+                mqttClient.on('error', function (error) {
+                    console.error('❌❌❌ MQTT ERROR ❌❌❌');
+                    console.error(error);
+                });
+
+                mqttClient.on('close', function () {
+                    console.warn('🔴 MQTT WebSocket ditutup');
+                    isConnected = false;
+                    els.mqttStatus.textContent = '🔴 MQTT Disconnected';
+                    els.mqttStatus.className = 'mqtt-status disconnected';
+                });
+
+                mqttClient.on('reconnect', function () {
+                    console.log('🔄 MQTT mencoba reconnect...');
+                    els.mqttStatus.textContent = '🟡 MQTT Reconnecting...';
+                    els.mqttStatus.className = 'mqtt-status disconnected';
+                });
+
+                mqttClient.on('offline', function () {
+                    console.warn('⚠️ MQTT offline');
+                });
+
+            } catch (error) {
+                console.error('❌ MQTT Connection Exception:', error);
+            }
+        }
+
+        // ============================================================
+        // SEND COMMAND TO ESP32
+        // ============================================================
+        function sendCommand(command) {
+            if (!isConnected || !mqttClient) {
+                alert('⚠️ MQTT tidak terhubung!');
+                return;
+            }
+            mqttClient.publish(MQTT_CONFIG.command, command);
+            console.log('📤 Command sent:', command);
+        }
+
+        // ============================================================
+        // BUTTON HANDLERS
+        // ============================================================
+        document.getElementById('markFailBtn').addEventListener('click', function () {
+            if (currentData.daily_success <= 0) {
+                alert('Belum ada hasil berhasil yang bisa ditandai gagal.');
+                return;
+            }
+            if (confirm('Tandai 1 hasil sebagai GAGAL?\n\nBerhasil berkurang 1, Gagal bertambah 1.')) {
+                sendCommand('mark_fail');
+            }
+        });
+
+        document.getElementById('resetDailyBtn').addEventListener('click', function () {
+            if (confirm('Apakah Anda yakin ingin mereset data harian?')) {
+                sendCommand('reset_daily');
+            }
+        });
+
+        document.getElementById('updateTargetBtn').addEventListener('click', function () {
+            const currentTarget = currentData.daily_target || 100;
+            const input = prompt('Masukkan target harian (Units):', currentTarget);
+            if (input !== null) {
+                const val = parseInt(input);
+                if (!isNaN(val) && val > 0) {
+                    sendCommand('update_target:' + val);
+                } else {
+                    alert('Masukkan angka yang valid (minimal 1).');
+                }
+            }
+        });
+
+        document.getElementById('downloadDataBtn').addEventListener('click', function () {
+            const data = currentData;
+            const csv = `Timestamp,${new Date().toISOString()}
+Daily Success,${data.daily_success}
+Daily Fail,${data.daily_fail}
+Daily Target,${data.daily_target}
+Total Success,${data.total_success}
+Total Fail,${data.total_fail}
+Total Target,${data.total_target}
+Mode,${data.mode}
+Timer,${data.timer}
+PSI Tabung 1,${data.psi1}
+PSI Tabung 2,${data.psi2}`;
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `data_mesin_press_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        });
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        connectMQTT();
+
+        renderDashboard(currentData);
+
+        console.log('🚀 Dashboard started');
+        console.log('📡 MQTT Broker:', MQTT_CONFIG.broker);
+        console.log('📡 Topic:', MQTT_CONFIG.topic);
+        console.log('📡 Command:', MQTT_CONFIG.command);
+    </script>
+</body>
+
+</html>
