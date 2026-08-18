@@ -612,13 +612,7 @@
             font-weight: 700;
             color: rgba(255, 255, 255, 0.45);
             margin-top: 6px;
-        }
-
-        .psi-sub {
-            margin-top: 8px;
-            font-size: 12px;
-            font-weight: 600;
-            color: rgba(255, 255, 255, 0.65);
+            margin-bottom: 4px;
         }
 
         /* History */
@@ -1125,7 +1119,6 @@
                         <div class="psi-fill" id="psi1Fill"></div>
                     </div>
                     <div class="psi-scale"><span>0</span><span>60</span><span>120</span></div>
-                    <div class="psi-sub">≈ <span id="psi1Bar">0.00</span> bar</div>
                 </div>
 
                 <div class="psi-item">
@@ -1140,7 +1133,6 @@
                         <div class="psi-fill" id="psi2Fill"></div>
                     </div>
                     <div class="psi-scale"><span>0</span><span>60</span><span>120</span></div>
-                    <div class="psi-sub">≈ <span id="psi2Bar">0.00</span> bar</div>
                 </div>
             </div>
         </section>
@@ -1226,11 +1218,9 @@
             psi1Value: document.getElementById('psi1Value'),
             psi1Fill: document.getElementById('psi1Fill'),
             psi1Status: document.getElementById('psi1Status'),
-            psi1Bar: document.getElementById('psi1Bar'),
             psi2Value: document.getElementById('psi2Value'),
             psi2Fill: document.getElementById('psi2Fill'),
-            psi2Status: document.getElementById('psi2Status'),
-            psi2Bar: document.getElementById('psi2Bar')
+            psi2Status: document.getElementById('psi2Status')
         };
 
         // ============================================================
@@ -1269,12 +1259,11 @@
         // ============================================================
         // PRESSURE GAUGE
         // ============================================================
-        function updatePressure(psi, valEl, fillEl, statusEl, barEl) {
+        function updatePressure(psi, valEl, fillEl, statusEl) {
             const v = (isNaN(psi) || psi === null) ? 0 : Math.max(0, psi);
             const pct = Math.min(100, (v / PSI_MAX) * 100);
 
             valEl.textContent = v.toFixed(1);
-            barEl.textContent = (v / 14.5038).toFixed(2);
             fillEl.style.width = pct + '%';
 
             let color, label, cls, textColor;
@@ -1336,8 +1325,8 @@
                 : 'Kurangi 1 berhasil, tambah 1 gagal';
 
             // Tekanan
-            updatePressure(data.psi1, els.psi1Value, els.psi1Fill, els.psi1Status, els.psi1Bar);
-            updatePressure(data.psi2, els.psi2Value, els.psi2Fill, els.psi2Status, els.psi2Bar);
+            updatePressure(data.psi1, els.psi1Value, els.psi1Fill, els.psi1Status);
+            updatePressure(data.psi2, els.psi2Value, els.psi2Fill, els.psi2Status);
 
             // History Chart
             renderHistoryChart(data);
